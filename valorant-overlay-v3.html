@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>VALORANT Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --rank-color: #555566;
+  --rank-glow: rgba(100,100,120,0.5);
+  --rank-color-border: rgba(100,100,120,0.3);
+}
+
+body {
+  background: transparent;
+  font-family: 'Barlow Condensed', sans-serif;
+  overflow: hidden;
+  display: inline-block;
+}
+
+.wrap {
+  display: inline-flex;
+  flex-direction: column;
+  animation: fadeUp 0.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(6px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ── MAIN ROW ── */
+.main {
+  display: flex;
+  align-items: center;
+  background: rgba(6, 4, 12, 0.92);
+  border: 1px solid var(--rank-color-border, rgba(168,85,247,0.3));
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  padding: 8px 14px 8px 10px;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  min-width: 240px;
+}
+
+/* left accent bar */
+.main::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--rank-color, #a855f7);
+  box-shadow: 0 0 10px var(--rank-glow, rgba(168,85,247,0.8));
+}
+
+/* top shimmer */
+.main::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rank-color, #a855f7), transparent);
+  opacity: 0.5;
+}
+
+/* ── RANK ICON ── */
+.icon {
+  width: 48px; height: 48px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.icon svg {
+  width: 46px; height: 46px;
+  filter: drop-shadow(0 0 8px var(--rank-glow, rgba(168,85,247,0.7)));
+  animation: pulse 3s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,100% { filter: drop-shadow(0 0 8px var(--rank-glow, rgba(168,85,247,0.6))); }
+  50%      { filter: drop-shadow(0 0 18px var(--rank-glow, rgba(168,85,247,1))); }
+}
+
+/* ── TEXT BLOCK ── */
+.info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rank-name {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--rank-color, #a855f7);
+  text-shadow: 0 0 16px var(--rank-glow, rgba(168,85,247,0.6));
+  line-height: 1;
+}
+
+.rr-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #e8e8f0;
+  line-height: 1;
+}
+
+.rr-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(168,85,247,0.55);
+  letter-spacing: 1px;
+}
+
+/* RR bar */
+.bar-track {
+  height: 2px;
+  background: rgba(168,85,247,0.1);
+  border-radius: 1px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--rank-color, #a855f7);
+  box-shadow: 0 0 6px var(--rank-glow, rgba(168,85,247,0.8));
+  width: var(--rr-pct, 0%);
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+.bottom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.wl {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(200,200,220,0.6);
+  letter-spacing: 0.5px;
+}
+
+/* status badge */
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(168,85,247,0.3);
+  border-radius: 2px;
+  padding: 1px 6px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(168,85,247,0.85);
+  background: rgba(168,85,247,0.07);
+  transition: all 0.3s;
+}
+.badge.ok    { border-color:rgba(80,230,120,0.35); color:#55e080; background:rgba(80,230,120,0.06); }
+.badge.error { border-color:rgba(255,100,50,0.35);  color:#ff7040; background:rgba(255,100,50,0.06); }
+
+.badge-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blink 1.4s ease-in-out infinite;
+}
+.badge.error .badge-dot,
+.badge.loading .badge-dot { animation: none; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+
+/* ── LAST MATCH BANNER ── */
+.last-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--lm-bg, rgba(80,230,120,0.1));
+  border: 1px solid var(--lm-border, rgba(80,230,120,0.3));
+  border-radius: 0 0 4px 4px;
+  padding: 4px 14px 4px 13px;
+}
+
+.lm-label {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--lm-label, rgba(80,230,120,0.6));
+}
+
+.lm-pts {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: var(--lm-color, #55e080);
+  text-shadow: 0 0 12px var(--lm-glow, rgba(80,230,120,0.5));
+}
+
+/* refresh bar */
+.refresh {
+  height: 2px;
+  background: rgba(168,85,247,0.06);
+  overflow: hidden;
+}
+.refresh-fill {
+  height: 100%;
+  background: rgba(168,85,247,0.25);
+  transition: width 1s linear;
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="main">
+    <div class="icon">
+      <svg id="rankIcon" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,5 75,23 75,57 40,75 5,57 5,23" fill="none" stroke="#a855f7" stroke-width="2.5"/>
+        <polygon points="40,15 65,29 65,51 40,65 15,51 15,29" fill="#a855f7" opacity="0.1"/>
+        <circle cx="40" cy="40" r="12" fill="#a855f7" opacity="0.15"/>
+        <circle cx="40" cy="40" r="6"  fill="#a855f7" opacity="0.4"/>
+        <text x="40" y="45" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="15" font-weight="900" fill="#a855f7">?</text>
+      </svg>
+    </div>
+
+    <div class="info">
+      <div class="top-row">
+        <span class="rank-name" id="rankName">Loading</span>
+        <span class="rr-val" id="rrVal">--</span>
+        <span class="rr-unit">RR</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="rrBar" style="--rr-pct:0%"></div>
+      </div>
+      <div class="bottom-row">
+        <span class="wl" id="wlText">-- / --</span>
+        <div class="badge loading" id="badge">
+          <div class="badge-dot"></div>
+          <span id="badgeLabel">...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="refresh">
+    <div class="refresh-fill" id="refreshBar" style="width:100%"></div>
+  </div>
+
+  <div class="last-match" id="lastMatch">
+    <span class="lm-label">Last Match</span>
+    <span class="lm-pts" id="lmPts">--</span>
+  </div>
+</div>
+
+<script>
+const API_CONFIG = {
+  apiKey:         "HDEV-4e97d95e-eca0-4bff-be01-17d5bae2252b",
+  name:           "Donito",
+  tag:            "Bot",
+  region:         "eu",
+  refreshSeconds: 30
+};
+
+const RANKS = {
+  Iron:      { color:'#a09080', glow:'rgba(160,144,128,0.7)', letter:'I'  },
+  Bronze:    { color:'#cd7f32', glow:'rgba(205,127,50,0.7)',  letter:'B'  },
+  Silver:    { color:'#c8c8d8', glow:'rgba(200,200,220,0.7)', letter:'S'  },
+  Gold:      { color:'#ffd700', glow:'rgba(255,215,0,0.7)',   letter:'G'  },
+  Platinum:  { color:'#40d8c8', glow:'rgba(64,216,200,0.7)',  letter:'P'  },
+  Diamond:   { color:'#b06bee', glow:'rgba(176,107,238,0.7)', letter:'D'  },
+  Ascendant: { color:'#4cbb88', glow:'rgba(76,187,136,0.7)',  letter:'A'  },
+  Immortal:  { color:'#ff4655', glow:'rgba(255,70,85,0.7)',   letter:'IM' },
+  Radiant:   { color:'#ffffa0', glow:'rgba(255,255,140,0.8)', letter:'★'  }
+};
+
+const TIER_MAP = {
+  3:'Iron',4:'Iron',5:'Iron',
+  6:'Bronze',7:'Bronze',8:'Bronze',
+  9:'Silver',10:'Silver',11:'Silver',
+  12:'Gold',13:'Gold',14:'Gold',
+  15:'Platinum',16:'Platinum',17:'Platinum',
+  18:'Diamond',19:'Diamond',20:'Diamond',
+  21:'Ascendant',22:'Ascendant',23:'Ascendant',
+  24:'Immortal',25:'Immortal',26:'Immortal',
+  27:'Radiant'
+};
+
+function tierDiv(t) { return t===27 ? 0 : ((t-3)%3)+1; }
+
+function buildIcon(rankKey, c) {
+  const l = RANKS[rankKey].letter;
+  const fs = l.length > 1 ? '12' : '15';
+  const fy = l.length > 1 ? '46' : '45';
+  return `
+    <polygon points="40,5 75,23 75,57 40,75 5,57 5,23" fill="none" stroke="${c}" stroke-width="2.5"/>
+    <polygon points="40,15 65,29 65,51 40,65 15,51 15,29" fill="${c}" opacity="0.1"/>
+    <circle cx="40" cy="40" r="12" fill="${c}" opacity="0.15"/>
+    <circle cx="40" cy="40" r="6"  fill="${c}" opacity="0.4"/>
+    <text x="40" y="${fy}" text-anchor="middle" font-family="Barlow Condensed,sans-serif"
+      font-size="${fs}" font-weight="900" fill="${c}">${l}</text>
+  `;
+}
+
+function setStatus(type, label) {
+  const b = document.getElementById('badge');
+  b.className = 'badge ' + type;
+  document.getElementById('badgeLabel').textContent = label;
+}
+
+function applyData(d) {
+  const r   = RANKS[d.rank] || RANKS.Bronze;
+  const c   = r.color;
+  const div = d.rank === 'Radiant' ? '' : ' ' + d.division;
+
+  document.documentElement.style.setProperty('--rank-color', c);
+  document.documentElement.style.setProperty('--rank-glow',  r.glow);
+
+  document.documentElement.style.setProperty('--rank-color-border', c + '55');
+  document.getElementById('rankIcon').innerHTML = buildIcon(d.rank, c);
+  document.getElementById('rankName').textContent = d.rank + div;
+  document.getElementById('rankName').style.color = c;
+  document.getElementById('rankName').style.textShadow = '0 0 16px ' + r.glow;
+  document.querySelector('.main').style.borderColor = c + '55';
+
+  document.getElementById('rrVal').textContent = d.rr;
+
+  const bar = document.getElementById('rrBar');
+  bar.style.setProperty('--rr-pct', d.rr + '%');
+  bar.style.background = c;
+  bar.style.boxShadow  = '0 0 6px ' + r.glow;
+
+  document.getElementById('wlText').textContent =
+    d.wins + ' Win' + (d.wins!==1?'s':'') + ' / ' + d.losses + ' Loss' + (d.losses!==1?'es':'');
+
+  const pts = d.lastPts;
+  const lm  = document.getElementById('lastMatch');
+  const isW = pts >= 0;
+  lm.style.setProperty('--lm-bg',    isW ? 'rgba(80,230,120,0.1)'  : 'rgba(255,70,85,0.1)');
+  lm.style.setProperty('--lm-border',isW ? 'rgba(80,230,120,0.3)'  : 'rgba(255,70,85,0.3)');
+  lm.style.setProperty('--lm-label', isW ? 'rgba(80,230,120,0.6)'  : 'rgba(255,100,100,0.6)');
+  lm.style.setProperty('--lm-color', isW ? '#55e080'                : '#ff5566');
+  lm.style.setProperty('--lm-glow',  isW ? 'rgba(80,230,120,0.5)'  : 'rgba(255,80,90,0.5)');
+  document.getElementById('lmPts').textContent = pts===0 ? '-- pts' : (pts>0?'+ ':'− ') + Math.abs(pts) + ' pts';
+}
+
+let cdTimer = null;
+function startCountdown(s) {
+  const f = document.getElementById('refreshBar');
+  let el = 0;
+  f.style.transition = 'none';
+  f.style.width = '100%';
+  if (cdTimer) clearInterval(cdTimer);
+  cdTimer = setInterval(() => {
+    el++;
+    f.style.transition = 'width 1s linear';
+    f.style.width = Math.max(0, 100-(el/s*100)) + '%';
+    if (el >= s) clearInterval(cdTimer);
+  }, 1000);
+}
+
+async function fetchRank() {
+  const { apiKey, name, tag, region } = API_CONFIG;
+  setStatus('loading', '...');
+  try {
+    const PROXY = 'https://corsproxy.io/?url=';
+    const BASE  = 'https://api.henrikdev.xyz';
+    const H     = { headers: { 'Authorization': apiKey } };
+
+    const mmrRes = await fetch(PROXY + encodeURIComponent(BASE + '/valorant/v3/mmr/' + region + '/pc/' + encodeURIComponent(name) + '/' + encodeURIComponent(tag)), H);
+    if (!mmrRes.ok) throw new Error('MMR ' + mmrRes.status);
+    const mmrJson = await mmrRes.json();
+    const cur = mmrJson.data?.current;
+    if (!cur) throw new Error('no data');
+
+    const tier    = cur.tier?.id ?? 6;
+    const rankKey = TIER_MAP[tier] || 'Bronze';
+    const rr      = cur.rr ?? 0;
+    const division = tierDiv(tier);
+
+    const matchRes = await fetch(PROXY + encodeURIComponent(BASE + '/valorant/v3/matches/' + region + '/pc/' + encodeURIComponent(name) + '/' + encodeURIComponent(tag) + '?mode=competitive&size=5'), H);
+    let wins=0, losses=0, lastPts=0;
+
+    if (matchRes.ok) {
+      const mj = await matchRes.json();
+      (mj.data||[]).forEach(m => {
+        const me = m.players?.all_players?.find(p =>
+          p.name?.toLowerCase()===name.toLowerCase() && p.tag?.toLowerCase()===tag.toLowerCase()
+        );
+        if (!me) return;
+        const t = me.team?.toLowerCase();
+        const won = (t==='red'&&m.teams?.red?.has_won)||(t==='blue'&&m.teams?.blue?.has_won);
+        if (won) wins++; else losses++;
+      });
+      const puuid = mmrJson.data?.puuid;
+      if (puuid) {
+        const updRes = await fetch(PROXY + encodeURIComponent(BASE + '/valorant/v1/by-puuid/competitive-updates/' + region + '/' + encodeURIComponent(puuid) + '?size=1'), H);
+        if (updRes.ok) {
+          const uj = await updRes.json();
+          lastPts = uj.data?.[0]?.rr_change ?? 0;
+        }
+      }
+    }
+    applyData({ rank:rankKey, division, rr, wins, losses, lastPts });
+    setStatus('ok','Live');
+  } catch(e) {
+    console.warn('API error:', e.message);
+    setStatus('error','Offline');
+  }
+}
+
+const INTERVAL = Math.max(30, API_CONFIG.refreshSeconds);
+fetchRank();
+startCountdown(INTERVAL);
+setInterval(() => { fetchRank(); startCountdown(INTERVAL); }, INTERVAL * 1000);
+</script>
+</body>
+</html>
